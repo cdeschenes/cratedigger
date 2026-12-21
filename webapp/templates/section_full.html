@@ -203,6 +203,7 @@
     const album  = btn.dataset.album;
     if (slskdMode === 'download') {
       const originalHTML = btn.innerHTML;
+      let downloaded = false;
       btn.classList.add('loading');
       btn.innerHTML = 'Searching\u2026';
       try {
@@ -213,9 +214,10 @@
         });
         const data = await res.json();
         if (res.ok && data.queued) {
-          btn.classList.add('queued');
+          downloaded = true;
+          btn.classList.add('downloaded');
+          btn.title = 'Already queued in SLSKD (click to download again)';
           showToast(`Downloading: ${artist} \u2014 ${album} \u00b7 ${data.format} \u00b7 ${data.queued} files`, 'ok');
-          setTimeout(() => btn.classList.remove('queued'), 2000);
         } else {
           btn.classList.add('err');
           showToast(data.note || 'Download failed', 'err');
@@ -227,6 +229,11 @@
         showToast('Could not reach SLSKD', 'err');
       } finally {
         btn.innerHTML = originalHTML;
+        if (downloaded) {
+          const icon = btn.querySelector('svg');
+          btn.textContent = 'Downloaded';
+          if (icon) btn.prepend(icon, ' ');
+        }
         btn.classList.remove('loading');
       }
     } else {

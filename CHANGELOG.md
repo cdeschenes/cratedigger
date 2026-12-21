@@ -8,6 +8,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Downloaded marker for the SLSKD button in download mode (`SLSKD_MODE=download`). Once SLSKD
+  accepts an album's files, its button turns green and says "Downloaded" on every page and after
+  reloads or restarts. Downloaded albums are saved in `/data/downloaded.json` (normalized
+  `artist|album` keys); delete the file to reset. The button can still be clicked to download again.
 - Back-to-top button: a round up-arrow button in the bottom-right corner of every page. It
   appears once the page is scrolled down (300px, or halfway on short pages) and scrolls
   smoothly back to the top (instantly when the OS asks for reduced motion).

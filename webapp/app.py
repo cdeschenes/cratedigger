@@ -64,6 +64,7 @@ from webapp.runner import SCRIPTS_DIR, get_all_status, get_status, run_job, stre
 from webapp.scheduler import get_next_run, start_scheduler, stop_scheduler
 from webapp.spotify import SPOTIFY_ENABLED, _get_spotify_token, _search_spotify
 from webapp.discovery import DISCOVERY_FEEDS, get_discovery_results
+from webapp.normalize import normalize_album_title, normalize_text
 
 __version__ = "1.2.12"
 
@@ -97,6 +98,7 @@ JOB_LABELS: dict[str, str] = {
 RUNNABLE_JOBS = frozenset(JOB_LABELS)
 
 DISMISSED_FILE = DATA_DIR / "dismissed.json"
+DOWNLOADED_FILE = DATA_DIR / "downloaded.json"
 
 # ── Streaming config ──────────────────────────────────────────────────────────
 
@@ -171,6 +173,46 @@ def save_dismissed(data: dict[str, list[str]]) -> None:
         raise
 
 
+def download_key(artist: str, album: str) -> str:
+    """Normalized artist|album key used to remember downloaded albums."""
+    return f"{normalize_text(artist)}|{normalize_album_title(album)}"
+
+
+def _load_downloaded() -> set[str]:
+    if not DOWNLOADED_FILE.exists():
+        return set()
+    try:
+        data = json.loads(DOWNLOADED_FILE.read_text(encoding="utf-8"))
+        return {k for k in data if isinstance(k, str)} if isinstance(data, list) else set()
+    except Exception:
+        logger.warning("Could not read %s; starting with no downloaded albums", DOWNLOADED_FILE)
+        return set()
+
+
+_downloaded: set[str] = _load_downloaded()
+
+
+def _mark_downloaded(artist: str, album: str) -> None:
+    """Remember an album as downloaded. A failed save is logged, never raised."""
+    key = download_key(artist, album)
+    if key in _downloaded:
+        return
+    _downloaded.add(key)
+    try:
+        DOWNLOADED_FILE.write_text(
+            json.dumps(sorted(_downloaded), ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except Exception:
+        logger.exception("Failed to write downloaded file: %s", DOWNLOADED_FILE)
+
+
+def is_downloaded(artist: str | None, album: str | None) -> bool:
+    if not artist or not album:
+        return False
+    return download_key(artist, album) in _downloaded
+
+
 def _apply_dismissed(items: list, section: str, dismissed: dict) -> tuple[list, int]:
     """Filter dismissed items from a list. Returns (filtered_list, dismissed_count)."""
     original = len(items)
@@ -224,6 +266,7 @@ app.add_middleware(SessionMiddleware, secret_key=_secret_key, https_only=False)
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 templates.env.filters["datetimeformat"] = _datetimeformat
+templates.env.globals["is_downloaded"] = is_downloaded
 
 
 # ── Exception handlers ────────────────────────────────────────────────────────
@@ -931,7 +974,10 @@ async def slskd_search(body: SlskdSearchRequest, _: str = Depends(require_auth))
     search_text = f"{body.artist} {body.album}"
 
     if SLSKD_MODE == "download":
-        return await _slskd_download_flow(headers, search_text, body.artist, body.album)
+        result = await _slskd_download_flow(headers, search_text, body.artist, body.album)
+        if result.get("queued"):
+            _mark_downloaded(body.artist, body.album)
+        return result
 
     # search mode — fire-and-forget
     async with httpx.AsyncClient() as c:

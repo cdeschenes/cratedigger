@@ -196,7 +196,7 @@ Each card includes:
 - Streaming preview — hover the album art to reveal service icons (Apple Music, Spotify, YouTube). Click one to open an embedded player directly inside the card. Apple Music requires no credentials; Spotify and YouTube require `SPOTIFY_*` / `YOUTUBE_API_KEY` in your `.env`.
 - Cover art fallback — if a Last.fm image fails to load, the card silently retries via the iTunes Search API (no credentials needed). If that also fails, a "No Artwork" placeholder appears.
 - Copy — copies the artist + album title to clipboard.
-- SLSKD — in `search` mode (default), queues a search on the Soulseek network. In `download` mode (`SLSKD_MODE=download`), the button polls for results, picks the best peer by format and quality, and queues the files automatically. The button label changes to "Download" when download mode is active.
+- SLSKD — in `search` mode (default), queues a search on the Soulseek network. In `download` mode (`SLSKD_MODE=download`), the button polls for results, picks the best peer by format and quality, and queues the files automatically. The button label changes to "Download" when download mode is active. Once SLSKD accepts an album, its button turns green and says "Downloaded" on every page. The list is saved in `/data/downloaded.json`; delete that file to reset it.
 - Dismiss — hides the card permanently. Dismissed items are stored in `/data/dismissed.json` and excluded from future script runs.
 
 ---
