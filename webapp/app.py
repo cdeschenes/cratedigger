@@ -342,6 +342,10 @@ async def viewer(
 
     d_items_all, d_dismissed_count = _apply_dismissed(d_items_raw, "discover", dismissed) if d_items_raw is not None else (None, 0)
     m_items_all, m_dismissed_count = _apply_dismissed(m_items_raw, "missing",  dismissed) if m_items_raw is not None else (None, 0)
+    if d_items_all:
+        d_items_all = _sort_items(d_items_all, "discover")
+    if m_items_all:
+        m_items_all = _sort_items(m_items_all, "missing")
 
     d_total = len(d_items_all) if d_items_all is not None else 0
     m_total = len(m_items_all) if m_items_all is not None else 0
@@ -368,7 +372,7 @@ async def viewer(
         for key in _disc_sections:
             raw = discovery_report.get(key, [])
             filtered, _ = _apply_dismissed(raw, "trending", dismissed)
-            _disc_sections[key] = filtered[:ITEMS_PER_PAGE]
+            _disc_sections[key] = _sort_items(filtered, "trending")[:ITEMS_PER_PAGE]
         _disc_total = sum(len(v) for v in _disc_sections.values())
 
     return templates.TemplateResponse(
@@ -419,24 +423,24 @@ def _count(field: str):
 
 SECTION_SORTS: dict[str, dict[str, tuple]] = {
     "missing": {
+        "newest":     ("Release year: newest", _num("release_year"),       True),
         "artist":     ("Artist A–Z",           _text("artist_normalized"), False),
         "popular":    ("Most popular",         _num("playcount"),          True),
-        "newest":     ("Release year: newest", _num("release_year"),       True),
         "oldest":     ("Release year: oldest", _num("release_year"),       False),
         "album":      ("Album A–Z",            _text("album_normalized"),  False),
     },
     "discover": {
+        "newest":     ("Release year: newest", _num("top_album_release_year"),  True),
         "match":      ("Best match",           _num("similarity_score"),        True),
         "artist":     ("Artist A–Z",           _text("candidate_normalized"),   False),
         "popular":    ("Most popular",         _num("top_album_playcount"),     True),
         "connected":  ("Similar to most of your artists", _count("source_artists"), True),
-        "newest":     ("Release year: newest", _num("top_album_release_year"),  True),
         "oldest":     ("Release year: oldest", _num("top_album_release_year"),  False),
         "album":      ("Album A–Z",            _text("top_album_title"),        False),
     },
     "trending": {
-        "match":      ("Best match",           _num("total_score"),        True),
         "newest":     ("Release date: newest", _text("release_date"),      True),
+        "match":      ("Best match",           _num("total_score"),        True),
         "oldest":     ("Release date: oldest", _text("release_date"),      False),
         "sources":    ("Most sources",         _count("sources"),          True),
         "artist":     ("Artist A–Z",           _text("artist_normalized"), False),
@@ -445,7 +449,11 @@ SECTION_SORTS: dict[str, dict[str, tuple]] = {
 }
 
 
-def _sort_items(items: list, section: str, sort: str) -> list:
+# Default order on every page: newest release first.
+DEFAULT_SORT = "newest"
+
+
+def _sort_items(items: list, section: str, sort: str = DEFAULT_SORT) -> list:
     """Sort items by a SECTION_SORTS key. Missing values go last; ties keep stored order."""
     _, key, descending = SECTION_SORTS[section][sort]
     present = [i for i in items if key(i) is not None]
@@ -489,7 +497,7 @@ async def section_full_view(
 
     sort_options = SECTION_SORTS[section]
     if sort not in sort_options:
-        sort = next(iter(sort_options))
+        sort = DEFAULT_SORT
     if items_all:
         items_all = _sort_items(items_all, section, sort)
 
@@ -554,6 +562,9 @@ async def section_fragment(
             generated_at = report.get("generated_at")
             raw_items = report.get("items", [])
             items_all, dismissed_count = _apply_dismissed(raw_items, section, dismissed)
+
+    if items_all:
+        items_all = _sort_items(items_all, section)
 
     total = len(items_all) if items_all is not None else 0
     pages = max(1, -(-total // ITEMS_PER_PAGE))

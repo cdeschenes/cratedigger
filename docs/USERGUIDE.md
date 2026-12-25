@@ -503,9 +503,11 @@ A **Sort** dropdown next to the section title reorders the whole list (not just 
 
 | Section | Sort options (first is the default) |
 |---|---|
-| Missing Popular Albums | Artist A–Z, Most popular (Last.fm playcount), Release year: newest, Release year: oldest, Album A–Z |
-| Discover Similar Artists | Best match (similarity score), Artist A–Z, Most popular, Similar to most of your artists, Release year: newest, Release year: oldest, Album A–Z |
-| New & Trending | Best match (taste score), Release date: newest, Release date: oldest, Most sources, Artist A–Z, Album A–Z |
+| Missing Popular Albums | Release year: newest, Artist A–Z, Most popular (Last.fm playcount), Release year: oldest, Album A–Z |
+| Discover Similar Artists | Release year: newest, Best match (similarity score), Artist A–Z, Most popular, Similar to most of your artists, Release year: oldest, Album A–Z |
+| New & Trending | Release date: newest, Best match (taste score), Release date: oldest, Most sources, Artist A–Z, Album A–Z |
+
+The main Report Viewer always shows each section newest release first.
 
 Release years are original release years from MusicBrainz (see [Cache management](#cache-management)). Albums MusicBrainz can't match have no year; those items always appear after the dated ones, whichever direction you sort.
 

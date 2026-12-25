@@ -6,6 +6,13 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Everything is now sorted newest release first by default: the main Report Viewer cards (and
+  their Prev/Next pages), each New & Trending group, and the full section pages, where
+  "Release year/date: newest" is now the first and default Sort option. The other sort options
+  are unchanged. Albums with no release year still appear last.
+
 ### Added
 
 - Downloaded marker for the SLSKD button in download mode (`SLSKD_MODE=download`). Once SLSKD
